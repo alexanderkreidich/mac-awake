@@ -1,15 +1,23 @@
 # Mac Awake
 
-Mac Awake is a small macOS menu bar app that keeps your Mac awake with the lid closed for a fixed short timer: 5, 30, or 60 minutes.
+Mac Awake is a small macOS menu bar app that keeps your Mac awake with the lid closed for a set time. You choose which times are in the menu.
 
 ![Mac Awake menu bar menu](docs/assets/mac-awake-menu.png)
 
 ## Use
 
 1. Open Mac Awake.
-2. Choose `5 minutes`, `30 minutes`, or `60 minutes` from the menu bar.
-3. Click the active duration again to cancel early.
+2. Choose a time from the menu bar. The menu starts with `5 minutes`, `30 minutes`, and `60 minutes`.
+3. Click the active time again to cancel early.
 4. Quit Mac Awake to restore normal sleep behavior before exit.
+
+### Your own times
+
+Choose `Custom Time…` to set a length of up to 23 hours 59 minutes, or a clock time such as `Until 18:30`. Clock times use the 24-hour format, and a time that has already passed today means tomorrow.
+
+- `Start Once` starts the time without saving it.
+- `Add to Menu` keeps it in the menu.
+- The list below removes times from the menu, including the original three.
 
 ## Installation
 
@@ -20,6 +28,10 @@ curl -fsSL https://raw.githubusercontent.com/alexanderkreidich/mac-awake/main/sc
 ```
 
 This builds Mac Awake, installs `MacAwake.app` in `/Applications`, installs the development helper, configures the installed app to open at login for your user account, and opens it. After installation, you can also launch Mac Awake from Applications or Launchpad. It requires Xcode and an administrator password.
+
+## Updating
+
+Run the installation command again. It replaces both the app and its helper, and keeps your saved times. The helper checks lengths too, so custom times do not work until it is replaced.
 
 ## Uninstallation
 

@@ -11,7 +11,6 @@
 		130000000000000000000002 /* TimerStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 120000000000000000000002 /* TimerStatus.swift */; };
 		130000000000000000000003 /* RemainingTimeFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 120000000000000000000003 /* RemainingTimeFormatter.swift */; };
 		130000000000000000000004 /* MacAwakeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 120000000000000000000007 /* MacAwakeApp.swift */; };
-		130000000000000000000005 /* MenuBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 120000000000000000000006 /* MenuBarController.swift */; };
 		130000000000000000000006 /* AwakeTimerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 120000000000000000000005 /* AwakeTimerStore.swift */; };
 		130000000000000000000007 /* SleepControlClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 120000000000000000000004 /* SleepControlClient.swift */; };
 		130000000000000000000008 /* HelperMain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 120000000000000000000008 /* HelperMain.swift */; };
@@ -45,6 +44,15 @@
 		13000000000000000000000F /* libMacAwakeCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 110000000000000000000001 /* libMacAwakeCore.a */; };
 		130000000000000000000010 /* XCTest.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 12000000000000000000000C /* XCTest.framework */; };
 		130000000000000000000011 /* XCTest.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 12000000000000000000000C /* XCTest.framework */; };
+		130000000000000000000027 /* AwakeTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12000000000000000000001A /* AwakeTime.swift */; };
+		130000000000000000000028 /* AwakeTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12000000000000000000001A /* AwakeTime.swift */; };
+		130000000000000000000029 /* AwakeTimeDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12000000000000000000001B /* AwakeTimeDraft.swift */; };
+		13000000000000000000002A /* AwakeTimeDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12000000000000000000001B /* AwakeTimeDraft.swift */; };
+		13000000000000000000002B /* CustomTimeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12000000000000000000001C /* CustomTimeView.swift */; };
+		13000000000000000000002C /* AwakeTimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12000000000000000000001D /* AwakeTimeTests.swift */; };
+		13000000000000000000002D /* AwakeTimeDraftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12000000000000000000001E /* AwakeTimeDraftTests.swift */; };
+		13000000000000000000002F /* AwakeDurationFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12000000000000000000001F /* AwakeDurationFixtures.swift */; };
+		130000000000000000000030 /* AwakeDurationFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12000000000000000000001F /* AwakeDurationFixtures.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -89,7 +97,6 @@
 		120000000000000000000003 /* RemainingTimeFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemainingTimeFormatter.swift; sourceTree = "<group>"; };
 		120000000000000000000004 /* SleepControlClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepControlClient.swift; sourceTree = "<group>"; };
 		120000000000000000000005 /* AwakeTimerStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AwakeTimerStore.swift; sourceTree = "<group>"; };
-		120000000000000000000006 /* MenuBarController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarController.swift; sourceTree = "<group>"; };
 		120000000000000000000007 /* MacAwakeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacAwakeApp.swift; sourceTree = "<group>"; };
 		120000000000000000000008 /* HelperMain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelperMain.swift; sourceTree = "<group>"; };
 		120000000000000000000009 /* AwakeDurationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AwakeDurationTests.swift; sourceTree = "<group>"; };
@@ -109,6 +116,12 @@
 		120000000000000000000018 /* SleepControlIntegrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepControlIntegrationTests.swift; sourceTree = "<group>"; };
 		120000000000000000000019 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		12000000000000000000000C /* XCTest.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = XCTest.framework; path = System/Library/Frameworks/XCTest.framework; sourceTree = SDKROOT; };
+		12000000000000000000001A /* AwakeTime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AwakeTime.swift; sourceTree = "<group>"; };
+		12000000000000000000001B /* AwakeTimeDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AwakeTimeDraft.swift; sourceTree = "<group>"; };
+		12000000000000000000001C /* CustomTimeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomTimeView.swift; sourceTree = "<group>"; };
+		12000000000000000000001D /* AwakeTimeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AwakeTimeTests.swift; sourceTree = "<group>"; };
+		12000000000000000000001E /* AwakeTimeDraftTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AwakeTimeDraftTests.swift; sourceTree = "<group>"; };
+		12000000000000000000001F /* AwakeDurationFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AwakeDurationFixtures.swift; path = ../tests/AwakeDurationFixtures.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -157,6 +170,7 @@
 				000000000000000000000006 /* MacAwakeHelper */,
 				000000000000000000000007 /* MacAwakeTests */,
 				000000000000000000000008 /* MacAwakeHelperTests */,
+				12000000000000000000001F /* AwakeDurationFixtures.swift */,
 				000000000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -188,8 +202,10 @@
 			isa = PBXGroup;
 			children = (
 				120000000000000000000007 /* MacAwakeApp.swift */,
-				120000000000000000000006 /* MenuBarController.swift */,
 				120000000000000000000005 /* AwakeTimerStore.swift */,
+				12000000000000000000001C /* CustomTimeView.swift */,
+				12000000000000000000001B /* AwakeTimeDraft.swift */,
+				12000000000000000000001A /* AwakeTime.swift */,
 				120000000000000000000004 /* SleepControlClient.swift */,
 				120000000000000000000019 /* Assets.xcassets */,
 			);
@@ -215,6 +231,8 @@
 				120000000000000000000009 /* AwakeDurationTests.swift */,
 				12000000000000000000000A /* RemainingTimeFormatterTests.swift */,
 				12000000000000000000000D /* AwakeTimerStoreTests.swift */,
+				12000000000000000000001E /* AwakeTimeDraftTests.swift */,
+				12000000000000000000001D /* AwakeTimeTests.swift */,
 				120000000000000000000015 /* SleepControlClientTests.swift */,
 			);
 			path = ../tests/MacAwakeTests;
@@ -398,8 +416,10 @@
 			buildActionMask = 2147483647;
 			files = (
 				130000000000000000000004 /* MacAwakeApp.swift in Sources */,
-				130000000000000000000005 /* MenuBarController.swift in Sources */,
 				130000000000000000000006 /* AwakeTimerStore.swift in Sources */,
+				13000000000000000000002B /* CustomTimeView.swift in Sources */,
+				130000000000000000000029 /* AwakeTimeDraft.swift in Sources */,
+				130000000000000000000027 /* AwakeTime.swift in Sources */,
 				130000000000000000000007 /* SleepControlClient.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -422,10 +442,15 @@
 			buildActionMask = 2147483647;
 			files = (
 				130000000000000000000009 /* AwakeDurationTests.swift in Sources */,
+				13000000000000000000002F /* AwakeDurationFixtures.swift in Sources */,
 				13000000000000000000000A /* RemainingTimeFormatterTests.swift in Sources */,
 				130000000000000000000012 /* SleepControlClient.swift in Sources */,
 				130000000000000000000013 /* AwakeTimerStore.swift in Sources */,
 				130000000000000000000014 /* AwakeTimerStoreTests.swift in Sources */,
+				13000000000000000000002D /* AwakeTimeDraftTests.swift in Sources */,
+				13000000000000000000002C /* AwakeTimeTests.swift in Sources */,
+				13000000000000000000002A /* AwakeTimeDraft.swift in Sources */,
+				130000000000000000000028 /* AwakeTime.swift in Sources */,
 				130000000000000000000022 /* SleepControlClientTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -435,6 +460,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				13000000000000000000000B /* MacAwakeHelperTests.swift in Sources */,
+				130000000000000000000030 /* AwakeDurationFixtures.swift in Sources */,
 				130000000000000000000018 /* SessionState.swift in Sources */,
 				130000000000000000000019 /* SessionStateStore.swift in Sources */,
 				13000000000000000000001D /* PMSetClient.swift in Sources */,

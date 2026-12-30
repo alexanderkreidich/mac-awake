@@ -4,47 +4,19 @@ public enum AwakeDurationValidationError: Error, Equatable, Sendable {
     case unsupportedDuration(Int)
 }
 
-public enum AwakeDuration: Int, CaseIterable, Identifiable, Sendable {
-    case fiveMinutes = 300
-    case thirtyMinutes = 1_800
-    case sixtyMinutes = 3_600
+/// How long the helper keeps the Mac awake. The app and the root helper both decode seconds
+/// through `init(seconds:)`, so neither can hold a value outside `allowedSeconds`.
+public struct AwakeDuration: Hashable, Sendable {
+    /// One day, plus the hour that a clock change can add before the same time tomorrow.
+    public static let allowedSeconds = 1...(25 * 3_600)
 
-    public static let allCases: [AwakeDuration] = [
-        .fiveMinutes,
-        .thirtyMinutes,
-        .sixtyMinutes,
-    ]
-
-    public var id: Int { rawValue }
-    public var seconds: Int { rawValue }
-
-    public var menuTitle: String {
-        switch self {
-        case .fiveMinutes:
-            return "5 minutes"
-        case .thirtyMinutes:
-            return "30 minutes"
-        case .sixtyMinutes:
-            return "60 minutes"
-        }
-    }
-
-    public var menuBarTitle: String {
-        switch self {
-        case .fiveMinutes:
-            return "5m"
-        case .thirtyMinutes:
-            return "30m"
-        case .sixtyMinutes:
-            return "60m"
-        }
-    }
+    public let seconds: Int
 
     public init(seconds: Int) throws {
-        guard let duration = AwakeDuration(rawValue: seconds) else {
+        guard Self.allowedSeconds.contains(seconds) else {
             throw AwakeDurationValidationError.unsupportedDuration(seconds)
         }
 
-        self = duration
+        self.seconds = seconds
     }
 }

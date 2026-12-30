@@ -47,17 +47,36 @@ final class SleepControlXPCServiceTests: XCTestCase {
         XCTAssertEqual(try TimerStatusPayload.status(from: XCTUnwrap(response.payload)), .active(snapshot))
     }
 
-    func testUnsupportedDurationRepliesWithError() {
+    func testStartAcceptsClockTimeLengths() {
         let service = FakeSleepControlService()
         let xpcService = SleepControlXPCService(service: service)
 
         let response = waitForReply { reply in
-            xpcService.start(durationSeconds: NSNumber(value: 42), withReply: reply)
+            xpcService.start(durationSeconds: NSNumber(value: 6_468), withReply: reply)
         }
 
-        XCTAssertNil(service.startedDuration)
-        XCTAssertNil(response.payload)
-        XCTAssertEqual(response.error?.localizedDescription, "Mac Awake only supports 5, 30, and 60 minute timers.")
+        XCTAssertEqual(service.startedDuration?.seconds, 6_468)
+        XCTAssertNil(response.error)
+    }
+
+    func testUnsupportedDurationRepliesWithError() {
+        let unsupported: [NSNumber] = [
+            0, -300, 90_001, NSNumber(value: Int.max), NSNumber(value: Int.min), NSNumber(value: UInt64.max),
+            NSNumber(value: Double.infinity), NSNumber(value: Double.nan),
+        ]
+
+        for durationSeconds in unsupported {
+            let service = FakeSleepControlService()
+            let xpcService = SleepControlXPCService(service: service)
+
+            let response = waitForReply { reply in
+                xpcService.start(durationSeconds: durationSeconds, withReply: reply)
+            }
+
+            XCTAssertNil(service.startedDuration, "\(durationSeconds)")
+            XCTAssertNil(response.payload)
+            XCTAssertEqual(response.error?.localizedDescription, "Mac Awake only supports timers of up to one day.")
+        }
     }
 
     func testCancelEncodesStatus() throws {

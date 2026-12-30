@@ -23,7 +23,11 @@ public enum RemainingTimeFormatter {
         }
 
         let minutes = max(1, Int(ceil(Double(seconds) / 60.0)))
-        return "\(minutes)m"
+        guard minutes >= 60 else {
+            return "\(minutes)m"
+        }
+
+        return minutes % 60 == 0 ? "\(minutes / 60)h" : "\(minutes / 60)h \(minutes % 60)m"
     }
 
     public static func dropdownRemainingText(for snapshot: ActiveTimerSnapshot, now: Date = Date()) -> String {
@@ -31,6 +35,10 @@ public enum RemainingTimeFormatter {
         let minutes = seconds / 60
         let remainingSeconds = seconds % 60
 
-        return String(format: "%d:%02d left", minutes, remainingSeconds)
+        guard minutes >= 60 else {
+            return String(format: "%d:%02d left", minutes, remainingSeconds)
+        }
+
+        return String(format: "%d:%02d:%02d left", minutes / 60, minutes % 60, remainingSeconds)
     }
 }
