@@ -11,6 +11,7 @@ enum SleepControlClientError: Error, Equatable, LocalizedError {
     case invalidRemoteProxy
     case invalidResponse
     case timedOut
+    case outdatedHelper
     case helper(String)
     case transport(String)
 
@@ -22,6 +23,8 @@ enum SleepControlClientError: Error, Equatable, LocalizedError {
             return "The Mac Awake helper returned an invalid response."
         case .timedOut:
             return "Timed out waiting for the Mac Awake helper."
+        case .outdatedHelper:
+            return "The installed Mac Awake helper is older than the app and does not support this timer length. Reinstall Mac Awake to update the helper."
         case .helper(let message), .transport(let message):
             return message
         }
@@ -113,7 +116,7 @@ final class XPCSleepControlClient: SleepControlClient {
 
         call(session.proxy) { payload, error in
             if let error {
-                complete(.failure(SleepControlClientError.helper(error.localizedDescription)))
+                complete(.failure(Self.clientError(from: error)))
                 return
             }
 
@@ -138,6 +141,19 @@ final class XPCSleepControlClient: SleepControlClient {
         }
 
         return try result.get()
+    }
+
+    /// The app only sends durations it has already validated, so a helper that rejects one was
+    /// built with narrower limits.
+    private static func clientError(from error: NSError) -> SleepControlClientError {
+        guard
+            error.domain == SleepControlXPC.helperErrorDomain,
+            error.code == SleepControlXPC.unsupportedDurationErrorCode
+        else {
+            return .helper(error.localizedDescription)
+        }
+
+        return .outdatedHelper
     }
 }
 

@@ -47,17 +47,42 @@ final class SleepControlXPCServiceTests: XCTestCase {
         XCTAssertEqual(try TimerStatusPayload.status(from: XCTUnwrap(response.payload)), .active(snapshot))
     }
 
-    func testUnsupportedDurationRepliesWithError() {
+    func testStartAcceptsCustomDuration() {
         let service = FakeSleepControlService()
         let xpcService = SleepControlXPCService(service: service)
 
         let response = waitForReply { reply in
-            xpcService.start(durationSeconds: NSNumber(value: 42), withReply: reply)
+            xpcService.start(durationSeconds: NSNumber(value: 5_400), withReply: reply)
         }
 
-        XCTAssertNil(service.startedDuration)
-        XCTAssertNil(response.payload)
-        XCTAssertEqual(response.error?.localizedDescription, "Mac Awake only supports 5, 30, and 60 minute timers.")
+        XCTAssertEqual(service.startedDuration?.minutes, 90)
+        XCTAssertNil(response.error)
+    }
+
+    func testUnsupportedDurationRepliesWithError() {
+        let unsupportedDurations: [NSNumber] = [
+            42, 0, -300, 90.5, 43_201, 43_260,
+            NSNumber(value: Int.max), NSNumber(value: Int.min), NSNumber(value: UInt64.max),
+            NSNumber(value: Double.infinity), NSNumber(value: Double.nan),
+        ]
+
+        for durationSeconds in unsupportedDurations {
+            let service = FakeSleepControlService()
+            let xpcService = SleepControlXPCService(service: service)
+
+            let response = waitForReply { reply in
+                xpcService.start(durationSeconds: durationSeconds, withReply: reply)
+            }
+
+            XCTAssertNil(service.startedDuration, "\(durationSeconds)")
+            XCTAssertNil(response.payload)
+            XCTAssertEqual(response.error?.domain, "com.sasha.MacAwake.helper")
+            XCTAssertEqual(response.error?.code, 10)
+            XCTAssertEqual(
+                response.error?.localizedDescription,
+                "Mac Awake only supports timers from 1 to 720 whole minutes."
+            )
+        }
     }
 
     func testCancelEncodesStatus() throws {

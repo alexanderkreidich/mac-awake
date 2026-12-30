@@ -59,11 +59,9 @@ final class HelperXPCListenerDelegate: NSObject, NSXPCListenerDelegate {
 }
 
 enum HelperErrorMapper {
-    private static let domain = "com.sasha.MacAwake.helper"
-
     static func error(from error: Error) -> NSError {
         NSError(
-            domain: domain,
+            domain: SleepControlXPC.helperErrorDomain,
             code: code(for: error),
             userInfo: [NSLocalizedDescriptionKey: message(for: error)]
         )
@@ -72,7 +70,7 @@ enum HelperErrorMapper {
     private static func code(for error: Error) -> Int {
         switch error {
         case is AwakeDurationValidationError:
-            return 10
+            return SleepControlXPC.unsupportedDurationErrorCode
         case is PMSetClientError:
             return 20
         case is SessionStateStoreError:
@@ -87,7 +85,8 @@ enum HelperErrorMapper {
     private static func message(for error: Error) -> String {
         switch error {
         case AwakeDurationValidationError.unsupportedDuration:
-            return "Mac Awake only supports 5, 30, and 60 minute timers."
+            let allowedMinutes = AwakeDuration.allowedMinutes
+            return "Mac Awake only supports timers from \(allowedMinutes.lowerBound) to \(allowedMinutes.upperBound) whole minutes."
         case PMSetClientError.missingDisableSleepValue:
             return "This Mac does not expose pmset disablesleep, so Mac Awake cannot keep it awake while closed."
         case PMSetClientError.unsupportedDisableSleepValue:

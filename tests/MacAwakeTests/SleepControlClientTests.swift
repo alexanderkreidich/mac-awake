@@ -101,6 +101,41 @@ final class SleepControlClientTests: XCTestCase {
         }
     }
 
+    func testHelperRejectingValidDurationIsReportedAsOutdated() {
+        let proxy = FakeHelperXPCProxy()
+        proxy.startResponse = (
+            nil,
+            NSError(
+                domain: "com.sasha.MacAwake.helper",
+                code: 10,
+                userInfo: [NSLocalizedDescriptionKey: "Mac Awake only supports 5, 30, and 60 minute timers."]
+            )
+        )
+        let client = XPCSleepControlClient { _ in proxy }
+
+        XCTAssertThrowsError(try client.start(duration: .oneHundredEightyMinutes)) { error in
+            XCTAssertEqual(error as? SleepControlClientError, .outdatedHelper)
+        }
+    }
+
+    func testStatusWithOutOfRangeDurationIsRejected() {
+        let proxy = FakeHelperXPCProxy()
+        proxy.statusResponse = (
+            [
+                "kind": "active",
+                "durationSeconds": NSNumber(value: 43_260),
+                "startedAt": NSDate(),
+                "expiresAt": NSDate(),
+            ],
+            nil
+        )
+        let client = XPCSleepControlClient { _ in proxy }
+
+        XCTAssertThrowsError(try client.status()) { error in
+            XCTAssertEqual(error as? TimerStatusPayloadError, .unsupportedDuration(43_260))
+        }
+    }
+
     func testMissingPayloadAndErrorIsInvalidResponse() {
         let proxy = FakeHelperXPCProxy()
         let client = XPCSleepControlClient { _ in proxy }

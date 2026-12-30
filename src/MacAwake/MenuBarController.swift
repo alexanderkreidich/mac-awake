@@ -7,7 +7,7 @@ struct MenuBarController: View {
     var body: some View {
         Text("Keep awake with lid closed")
 
-        ForEach(AwakeDuration.allCases) { duration in
+        ForEach(AwakeDuration.presets) { duration in
             Button {
                 store.select(duration)
             } label: {
@@ -17,6 +17,18 @@ struct MenuBarController: View {
                     Text(duration.menuTitle)
                 }
             }
+        }
+
+        if let customDuration = store.activeCustomDuration {
+            Button {
+                store.select(customDuration)
+            } label: {
+                Label(rowTitle(for: customDuration), systemImage: "checkmark")
+            }
+        }
+
+        Button("Custom…") {
+            store.startCustomDuration()
         }
 
         Divider()

@@ -28,9 +28,14 @@ Use this before preparing a distributable build.
   - `5 minutes`
   - `30 minutes`
   - `60 minutes`
+  - `180 minutes`
+  - `360 minutes`
+  - `Custom…`
   - separator
   - `Quit Mac Awake`
 - [ ] Start a 5-minute timer and verify the active menu bar/dropdown state, including live countdown updates while the menu remains open.
+- [ ] Start a custom timer and verify its own checked row appears above `Custom…` and disappears after cancelling.
+- [ ] Verify the custom timer dialog only enables `Start` for whole numbers from 1 to 720.
 - [ ] Click the active duration and verify normal sleep behavior is restored.
 - [ ] Start a timer, quit the app, and verify restoration occurs before exit.
 - [ ] Start a timer and verify expiry restores normal sleep without user action.

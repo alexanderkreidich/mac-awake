@@ -20,6 +20,50 @@ struct AppKitSafetyNoticePresenter: SafetyNoticePresenter {
 }
 
 @MainActor
+protocol CustomDurationPresenter {
+    func requestCustomDuration() -> AwakeDuration?
+}
+
+@MainActor
+final class AppKitCustomDurationPresenter: NSObject, CustomDurationPresenter, NSTextFieldDelegate {
+    private weak var startButton: NSButton?
+
+    func requestCustomDuration() -> AwakeDuration? {
+        let allowedMinutes = AwakeDuration.allowedMinutes
+        let textField = NSTextField(frame: NSRect(x: 0, y: 0, width: 230, height: 24))
+        textField.placeholderString = "Minutes"
+        textField.setAccessibilityLabel("Minutes")
+        textField.delegate = self
+
+        let alert = NSAlert()
+        alert.messageText = "Keep awake for how many minutes?"
+        alert.informativeText = "Enter a whole number from \(allowedMinutes.lowerBound) to \(allowedMinutes.upperBound). On a long timer, keep the Mac ventilated and connected to power."
+        alert.accessoryView = textField
+        startButton = alert.addButton(withTitle: "Start")
+        startButton?.isEnabled = false
+        alert.addButton(withTitle: "Cancel")
+        alert.window.initialFirstResponder = textField
+
+        // A menu bar app is not active after a menu click, so the field would not get keystrokes.
+        NSApp.activate(ignoringOtherApps: true)
+
+        guard alert.runModal() == .alertFirstButtonReturn else {
+            return nil
+        }
+
+        return AwakeDuration(minutesText: textField.stringValue)
+    }
+
+    func controlTextDidChange(_ notification: Notification) {
+        guard let textField = notification.object as? NSTextField else {
+            return
+        }
+
+        startButton?.isEnabled = AwakeDuration(minutesText: textField.stringValue) != nil
+    }
+}
+
+@MainActor
 protocol UserAlertPresenter {
     func showError(message: String)
 }
@@ -46,6 +90,7 @@ final class AwakeTimerStore: ObservableObject {
 
     private let client: SleepControlClient
     private let safetyNoticePresenter: SafetyNoticePresenter
+    private let customDurationPresenter: CustomDurationPresenter
     private let userAlertPresenter: UserAlertPresenter
     private let terminateApplication: () -> Void
     private let now: () -> Date
@@ -55,12 +100,14 @@ final class AwakeTimerStore: ObservableObject {
     init(
         client: SleepControlClient,
         safetyNoticePresenter: SafetyNoticePresenter = AppKitSafetyNoticePresenter(),
+        customDurationPresenter: CustomDurationPresenter = AppKitCustomDurationPresenter(),
         userAlertPresenter: UserAlertPresenter = AppKitUserAlertPresenter(),
         terminateApplication: @escaping () -> Void = { NSApplication.shared.terminate(nil) },
         now: @escaping () -> Date = Date.init
     ) {
         self.client = client
         self.safetyNoticePresenter = safetyNoticePresenter
+        self.customDurationPresenter = customDurationPresenter
         self.userAlertPresenter = userAlertPresenter
         self.terminateApplication = terminateApplication
         self.now = now
@@ -74,6 +121,15 @@ final class AwakeTimerStore: ObservableObject {
 
     var menuBarTitle: String {
         RemainingTimeFormatter.menuBarLabel(for: status, now: now())
+    }
+
+    /// The running timer's duration when it is not one of the presets.
+    var activeCustomDuration: AwakeDuration? {
+        guard let duration = status.activeTimer?.duration, !duration.isPreset else {
+            return nil
+        }
+
+        return duration
     }
 
     func isActiveDuration(_ duration: AwakeDuration) -> Bool {
@@ -94,6 +150,15 @@ final class AwakeTimerStore: ObservableObject {
         } else {
             start(duration)
         }
+    }
+
+    /// Always starts a new timer: entering the active duration restarts it instead of cancelling it.
+    func startCustomDuration() {
+        guard let duration = customDurationPresenter.requestCustomDuration() else {
+            return
+        }
+
+        start(duration)
     }
 
     func quit() {
@@ -200,6 +265,8 @@ private enum UserVisibleSleepControlMessage {
             return "Mac Awake helper is not installed or could not be reached. Install the helper and grant admin permission before starting a timer."
         case .invalidResponse:
             return "The Mac Awake helper returned an invalid response. Try reinstalling the helper."
+        case .outdatedHelper:
+            return SleepControlClientError.outdatedHelper.localizedDescription
         case .helper(let message):
             return message
         case nil:
@@ -215,6 +282,8 @@ private enum UserVisibleSleepControlMessage {
             message = "Could not reach the Mac Awake helper to restore normal sleep behavior."
         case .invalidResponse:
             message = "The Mac Awake helper returned an invalid response while restoring normal sleep behavior."
+        case .outdatedHelper:
+            message = SleepControlClientError.outdatedHelper.localizedDescription
         case .helper(let helperMessage):
             message = helperMessage
         case nil:
