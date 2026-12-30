@@ -131,6 +131,26 @@ final class SessionStateTests: XCTestCase {
         XCTAssertEqual(persisted.previousDisableSleepValue, 0)
     }
 
+    func testCustomSessionSurvivesHelperRestartAndRestoresOnExpiry() throws {
+        var now = Date(timeIntervalSince1970: 1_000)
+        let (store, _) = makeStore()
+        let settings = FakePMSetClient(currentValue: 0)
+        let duration = try AwakeDuration(seconds: 43_200)
+        _ = try HelperSleepControlService(store: store, pmsetClient: settings, now: { now })
+            .start(duration: duration)
+
+        now = now.addingTimeInterval(43_199)
+        let restartedService = HelperSleepControlService(store: store, pmsetClient: settings, now: { now })
+
+        XCTAssertEqual(try restartedService.status().activeTimer?.duration, duration)
+        XCTAssertEqual(settings.setValues, [1])
+
+        now = now.addingTimeInterval(1)
+
+        XCTAssertEqual(try restartedService.status(), .inactive)
+        XCTAssertEqual(settings.setValues, [1, 0])
+    }
+
     func testExpiredSessionOnLaunchRestoresImmediately() throws {
         let (store, _) = makeStore()
         try store.save(

@@ -9,6 +9,9 @@ public protocol MacAwakeHelperXPCProtocol {
 
 public enum SleepControlXPC {
     public static let machServiceName = "com.sasha.MacAwakeHelper"
+    public static let helperErrorDomain = "com.sasha.MacAwake.helper"
+    /// Helpers from before custom timers use this code too, so the app relies on it to detect them.
+    public static let unsupportedDurationErrorCode = 10
 
     public static func makeInterface() -> NSXPCInterface {
         NSXPCInterface(with: MacAwakeHelperXPCProtocol.self)

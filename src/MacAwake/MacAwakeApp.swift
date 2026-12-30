@@ -34,6 +34,7 @@ private final class MacAwakeStatusItemController: NSObject, NSMenuDelegate {
     private let statusItem: NSStatusItem
     private let menu = NSMenu()
     private var durationMenuItems: [AwakeDuration: NSMenuItem] = [:]
+    private let activeCustomDurationItem = NSMenuItem()
     private var statusCancellable: AnyCancellable?
     private var menuTrackingTimer: Timer?
 
@@ -84,13 +85,22 @@ private final class MacAwakeStatusItemController: NSObject, NSMenuDelegate {
         headerItem.isEnabled = false
         menu.addItem(headerItem)
 
-        for duration in AwakeDuration.allCases {
+        for duration in AwakeDuration.presets {
             let item = NSMenuItem(title: rowTitle(for: duration), action: #selector(selectDuration(_:)), keyEquivalent: "")
             item.target = self
-            item.representedObject = NSNumber(value: duration.rawValue)
+            item.representedObject = NSNumber(value: duration.seconds)
             durationMenuItems[duration] = item
             menu.addItem(item)
         }
+
+        activeCustomDurationItem.action = #selector(selectDuration(_:))
+        activeCustomDurationItem.target = self
+        activeCustomDurationItem.state = .on
+        menu.addItem(activeCustomDurationItem)
+
+        let customItem = NSMenuItem(title: "Custom…", action: #selector(startCustomDuration), keyEquivalent: "")
+        customItem.target = self
+        menu.addItem(customItem)
 
         menu.addItem(.separator())
 
@@ -103,13 +113,21 @@ private final class MacAwakeStatusItemController: NSObject, NSMenuDelegate {
     }
 
     private func refreshMenuItems() {
-        for duration in AwakeDuration.allCases {
+        for duration in AwakeDuration.presets {
             guard let item = durationMenuItems[duration] else {
                 continue
             }
 
             item.title = rowTitle(for: duration)
             item.state = store.isActiveDuration(duration) ? .on : .off
+        }
+
+        let customDuration = store.activeCustomDuration
+        activeCustomDurationItem.isHidden = customDuration == nil
+
+        if let customDuration {
+            activeCustomDurationItem.title = rowTitle(for: customDuration)
+            activeCustomDurationItem.representedObject = NSNumber(value: customDuration.seconds)
         }
     }
 
@@ -123,13 +141,18 @@ private final class MacAwakeStatusItemController: NSObject, NSMenuDelegate {
 
     @objc private func selectDuration(_ sender: NSMenuItem) {
         guard
-            let rawValue = (sender.representedObject as? NSNumber)?.intValue,
-            let duration = AwakeDuration(rawValue: rawValue)
+            let seconds = (sender.representedObject as? NSNumber)?.intValue,
+            let duration = try? AwakeDuration(seconds: seconds)
         else {
             return
         }
 
         store.select(duration)
+        updateStatusItem()
+    }
+
+    @objc private func startCustomDuration() {
+        store.startCustomDuration()
         updateStatusItem()
     }
 

@@ -17,6 +17,19 @@ private final class StubSafetyNoticePresenter: SafetyNoticePresenter {
 }
 
 @MainActor
+private final class StubCustomDurationPresenter: CustomDurationPresenter {
+    var result: AwakeDuration?
+
+    init(result: AwakeDuration?) {
+        self.result = result
+    }
+
+    func requestCustomDuration() -> AwakeDuration? {
+        result
+    }
+}
+
+@MainActor
 private final class StubUserAlertPresenter: UserAlertPresenter {
     private(set) var messages: [String] = []
 
@@ -122,6 +135,94 @@ final class AwakeTimerStoreTests: XCTestCase {
 
         XCTAssertEqual(store.menuBarTitle, "30m")
         XCTAssertEqual(store.dropdownRemainingText(for: .thirtyMinutes), "30:00 left")
+    }
+
+    @MainActor
+    func testCustomDurationStartsAndIsCancelledByClickingIt() throws {
+        let now = Date(timeIntervalSince1970: 1_000)
+        let ninetyMinutes = try AwakeDuration(seconds: 5_400)
+        let safetyNotice = StubSafetyNoticePresenter(result: true)
+        let store = AwakeTimerStore(
+            client: FakeSleepControlClient(now: { now }),
+            safetyNoticePresenter: safetyNotice,
+            customDurationPresenter: StubCustomDurationPresenter(result: ninetyMinutes),
+            now: { now }
+        )
+
+        store.startCustomDuration()
+
+        XCTAssertEqual(store.activeCustomDuration, ninetyMinutes)
+        XCTAssertEqual(store.menuBarTitle, "1h 30m")
+        XCTAssertEqual(store.dropdownRemainingText(for: ninetyMinutes), "1:30:00 left")
+        XCTAssertEqual(safetyNotice.callCount, 1)
+
+        store.select(ninetyMinutes)
+
+        XCTAssertNil(store.activeCustomDuration)
+        XCTAssertEqual(store.status, .inactive)
+    }
+
+    @MainActor
+    func testDismissingCustomDurationKeepsRunningTimer() {
+        let now = Date(timeIntervalSince1970: 1_000)
+        let store = AwakeTimerStore(
+            client: FakeSleepControlClient(now: { now }),
+            safetyNoticePresenter: StubSafetyNoticePresenter(result: true),
+            customDurationPresenter: StubCustomDurationPresenter(result: nil),
+            now: { now }
+        )
+
+        store.select(.fiveMinutes)
+        store.startCustomDuration()
+
+        XCTAssertTrue(store.isActiveDuration(.fiveMinutes))
+    }
+
+    @MainActor
+    func testEnteringActivePresetAsCustomDurationRestartsIt() {
+        var now = Date(timeIntervalSince1970: 1_000)
+        let store = AwakeTimerStore(
+            client: FakeSleepControlClient(now: { now }),
+            safetyNoticePresenter: StubSafetyNoticePresenter(result: true),
+            customDurationPresenter: StubCustomDurationPresenter(result: .thirtyMinutes),
+            now: { now }
+        )
+
+        store.select(.thirtyMinutes)
+        now = now.addingTimeInterval(600)
+        store.startCustomDuration()
+
+        XCTAssertTrue(store.isActiveDuration(.thirtyMinutes))
+        XCTAssertNil(store.activeCustomDuration)
+        XCTAssertEqual(store.dropdownRemainingText(for: .thirtyMinutes), "30:00 left")
+    }
+
+    @MainActor
+    func testOutdatedHelperKeepsRunningTimerAndAsksToReinstall() {
+        let now = Date(timeIntervalSince1970: 1_000)
+        let snapshot = ActiveTimerSnapshot(
+            duration: .sixtyMinutes,
+            startedAt: now,
+            expiresAt: now.addingTimeInterval(3_600)
+        )
+        let alerts = StubUserAlertPresenter()
+        let store = AwakeTimerStore(
+            client: ConfigurableSleepControlClient(
+                statusResult: .success(.active(snapshot)),
+                startResult: .failure(SleepControlClientError.outdatedHelper)
+            ),
+            safetyNoticePresenter: StubSafetyNoticePresenter(result: true),
+            userAlertPresenter: alerts,
+            now: { now }
+        )
+
+        store.select(.oneHundredEightyMinutes)
+
+        XCTAssertEqual(store.status, .active(snapshot))
+        XCTAssertEqual(
+            alerts.messages,
+            ["The installed Mac Awake helper is older than the app and does not support this timer length. Reinstall Mac Awake to update the helper."]
+        )
     }
 
     @MainActor
