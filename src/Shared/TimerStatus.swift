@@ -42,8 +42,4 @@ public enum TimerStatus: Equatable, Sendable {
     public var isActive: Bool {
         activeTimer != nil
     }
-
-    public func isActiveDuration(_ duration: AwakeDuration) -> Bool {
-        activeTimer?.duration == duration
-    }
 }

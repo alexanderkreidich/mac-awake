@@ -87,7 +87,7 @@ enum HelperErrorMapper {
     private static func message(for error: Error) -> String {
         switch error {
         case AwakeDurationValidationError.unsupportedDuration:
-            return "Mac Awake only supports 5, 30, and 60 minute timers."
+            return "Mac Awake only supports timers of up to one day."
         case PMSetClientError.missingDisableSleepValue:
             return "This Mac does not expose pmset disablesleep, so Mac Awake cannot keep it awake while closed."
         case PMSetClientError.unsupportedDisableSleepValue:

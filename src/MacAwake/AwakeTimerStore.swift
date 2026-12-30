@@ -42,14 +42,20 @@ final class AwakeTimerStore: ObservableObject {
             scheduleStatusPollingIfNeeded()
         }
     }
+    @Published private(set) var savedTimes: [AwakeTime]
     @Published var visibleErrorMessage: String?
+
+    private static let savedTimesKey = "savedTimes"
 
     private let client: SleepControlClient
     private let safetyNoticePresenter: SafetyNoticePresenter
     private let userAlertPresenter: UserAlertPresenter
     private let terminateApplication: () -> Void
+    private let defaults: UserDefaults
     private let now: () -> Date
     private var hasAcceptedSafetyNotice = false
+    /// The time behind the running timer, when this launch of the app started it.
+    private var startedTime: AwakeTime?
     private var statusPollingTask: Task<Void, Never>?
 
     init(
@@ -57,13 +63,17 @@ final class AwakeTimerStore: ObservableObject {
         safetyNoticePresenter: SafetyNoticePresenter = AppKitSafetyNoticePresenter(),
         userAlertPresenter: UserAlertPresenter = AppKitUserAlertPresenter(),
         terminateApplication: @escaping () -> Void = { NSApplication.shared.terminate(nil) },
+        defaults: UserDefaults = .standard,
         now: @escaping () -> Date = Date.init
     ) {
         self.client = client
         self.safetyNoticePresenter = safetyNoticePresenter
         self.userAlertPresenter = userAlertPresenter
         self.terminateApplication = terminateApplication
+        self.defaults = defaults
         self.now = now
+        self.savedTimes = defaults.data(forKey: Self.savedTimesKey)
+            .flatMap { try? JSONDecoder().decode([AwakeTime].self, from: $0) } ?? AwakeTime.defaults
         self.status = (try? client.status()) ?? .inactive
         scheduleStatusPollingIfNeeded()
     }
@@ -76,24 +86,62 @@ final class AwakeTimerStore: ObservableObject {
         RemainingTimeFormatter.menuBarLabel(for: status, now: now())
     }
 
-    func isActiveDuration(_ duration: AwakeDuration) -> Bool {
-        status.isActiveDuration(duration)
+    var menuHeader: String {
+        guard let activeTimer = status.activeTimer else {
+            return "Keep awake with lid closed"
+        }
+
+        return "Awake with lid closed until \(AwakeTime.clockText(activeTimer.expiresAt, now: now()))"
     }
 
-    func dropdownRemainingText(for duration: AwakeDuration) -> String? {
-        guard let activeTimer = status.activeTimer, activeTimer.duration == duration else {
+    /// The saved times, plus the running one while it is not saved.
+    var menuTimes: [AwakeTime] {
+        guard let activeTime, !savedTimes.contains(activeTime) else {
+            return savedTimes
+        }
+
+        return [activeTime] + savedTimes
+    }
+
+    var activeTime: AwakeTime? {
+        status.activeTimer.map { startedTime ?? AwakeTime(running: $0) }
+    }
+
+    func title(for time: AwakeTime) -> String {
+        time.title(now: now())
+    }
+
+    func remainingText(for time: AwakeTime) -> String? {
+        guard let activeTimer = status.activeTimer, activeTime == time else {
             return nil
         }
 
         return RemainingTimeFormatter.dropdownRemainingText(for: activeTimer, now: now())
     }
 
-    func select(_ duration: AwakeDuration) {
-        if status.isActiveDuration(duration) {
+    /// Starts a time from the menu, or cancels it if it is already running.
+    func select(_ time: AwakeTime) {
+        if activeTime == time {
             cancel()
         } else {
-            start(duration)
+            start(time)
         }
+    }
+
+    func save(_ time: AwakeTime) {
+        guard !savedTimes.contains(time) else {
+            return
+        }
+
+        setSavedTimes((savedTimes + [time]).sorted())
+    }
+
+    func removeSaved(_ time: AwakeTime) {
+        setSavedTimes(savedTimes.filter { $0 != time })
+    }
+
+    func restoreDefaultTimes() {
+        setSavedTimes(AwakeTime.defaults)
     }
 
     func quit() {
@@ -123,7 +171,7 @@ final class AwakeTimerStore: ObservableObject {
         refreshStatusAfterExpiry()
     }
 
-    private func start(_ duration: AwakeDuration) {
+    func start(_ time: AwakeTime) {
         guard hasAcceptedSafetyNotice || safetyNoticePresenter.confirmFirstRunSafetyNotice() else {
             return
         }
@@ -131,11 +179,19 @@ final class AwakeTimerStore: ObservableObject {
         hasAcceptedSafetyNotice = true
 
         do {
-            status = try client.start(duration: duration)
+            let duration = try AwakeDuration(seconds: time.seconds(from: now()))
+            let newStatus = try client.start(duration: duration)
+            startedTime = time
+            status = newStatus
             visibleErrorMessage = nil
         } catch {
             showError(UserVisibleSleepControlMessage.startFailure(error))
         }
+    }
+
+    private func setSavedTimes(_ times: [AwakeTime]) {
+        savedTimes = times
+        defaults.set(try? JSONEncoder().encode(times), forKey: Self.savedTimesKey)
     }
 
     private func cancel() {

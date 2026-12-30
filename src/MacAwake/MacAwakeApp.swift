@@ -33,7 +33,9 @@ private final class MacAwakeStatusItemController: NSObject, NSMenuDelegate {
     private let store: AwakeTimerStore
     private let statusItem: NSStatusItem
     private let menu = NSMenu()
-    private var durationMenuItems: [AwakeDuration: NSMenuItem] = [:]
+    private let headerItem = NSMenuItem()
+    private var timeItems: [(time: AwakeTime, item: NSMenuItem)] = []
+    private var customTimePopover: NSPopover?
     private var statusCancellable: AnyCancellable?
     private var menuTrackingTimer: Timer?
 
@@ -80,18 +82,13 @@ private final class MacAwakeStatusItemController: NSObject, NSMenuDelegate {
     private func configureMenu() {
         menu.delegate = self
 
-        let headerItem = NSMenuItem(title: "Keep awake with lid closed", action: nil, keyEquivalent: "")
         headerItem.isEnabled = false
         menu.addItem(headerItem)
+        menu.addItem(.separator())
 
-        for duration in AwakeDuration.allCases {
-            let item = NSMenuItem(title: rowTitle(for: duration), action: #selector(selectDuration(_:)), keyEquivalent: "")
-            item.target = self
-            item.representedObject = NSNumber(value: duration.rawValue)
-            durationMenuItems[duration] = item
-            menu.addItem(item)
-        }
-
+        let customTimeItem = NSMenuItem(title: "Custom Time…", action: #selector(openCustomTime), keyEquivalent: "")
+        customTimeItem.target = self
+        menu.addItem(customTimeItem)
         menu.addItem(.separator())
 
         let quitItem = NSMenuItem(title: "Quit Mac Awake", action: #selector(quit), keyEquivalent: "q")
@@ -103,34 +100,84 @@ private final class MacAwakeStatusItemController: NSObject, NSMenuDelegate {
     }
 
     private func refreshMenuItems() {
-        for duration in AwakeDuration.allCases {
-            guard let item = durationMenuItems[duration] else {
-                continue
-            }
+        headerItem.title = store.menuHeader
 
-            item.title = rowTitle(for: duration)
-            item.state = store.isActiveDuration(duration) ? .on : .off
+        let times = store.menuTimes
+        if timeItems.map(\.time) != times {
+            replaceTimeItems(with: times)
+        }
+
+        for (time, item) in timeItems {
+            let remainingText = store.remainingText(for: time)
+            item.title = store.title(for: time)
+            item.badge = remainingText.map { NSMenuItemBadge(string: $0) }
+            item.state = remainingText == nil ? .off : .on
         }
     }
 
-    private func rowTitle(for duration: AwakeDuration) -> String {
-        if let remainingText = store.dropdownRemainingText(for: duration) {
-            return "\(duration.menuTitle)    \(remainingText)"
+    private func replaceTimeItems(with times: [AwakeTime]) {
+        for (_, item) in timeItems {
+            menu.removeItem(item)
         }
 
-        return duration.menuTitle
+        timeItems = times.map { time in
+            let item = NSMenuItem(title: "", action: #selector(selectTime(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = time
+            return (time, item)
+        }
+
+        for (offset, entry) in timeItems.enumerated() {
+            menu.insertItem(entry.item, at: menu.index(of: headerItem) + 1 + offset)
+        }
     }
 
-    @objc private func selectDuration(_ sender: NSMenuItem) {
-        guard
-            let rawValue = (sender.representedObject as? NSNumber)?.intValue,
-            let duration = AwakeDuration(rawValue: rawValue)
-        else {
+    @objc private func selectTime(_ sender: NSMenuItem) {
+        guard let time = sender.representedObject as? AwakeTime else {
             return
         }
 
-        store.select(duration)
+        store.select(time)
         updateStatusItem()
+    }
+
+    @objc private func openCustomTime() {
+        guard let button = statusItem.button else {
+            return
+        }
+
+        let popover = NSPopover()
+        popover.behavior = .transient
+
+        let content = NSHostingController(rootView: CustomTimeView(
+            store: store,
+            start: { [weak self] time in
+                self?.customTimePopover?.close()
+                self?.store.start(time)
+                self?.openMenu()
+            },
+            done: { [weak self] in
+                self?.customTimePopover?.close()
+                self?.openMenu()
+            }
+        ))
+        content.sizingOptions = .preferredContentSize
+        popover.contentViewController = content
+        customTimePopover = popover
+
+        // A menu bar app is inactive after a menu click, and its text fields would get no keys.
+        NSApp.activate()
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        content.view.window?.makeKey()
+    }
+
+    private func openMenu() {
+        updateStatusItem()
+
+        // Opening the menu blocks until it closes, so let the click that got here finish first.
+        DispatchQueue.main.async { [weak self] in
+            self?.statusItem.button?.performClick(nil)
+        }
     }
 
     @objc private func quit() {
